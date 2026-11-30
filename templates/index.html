@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TaskFlow, gestionnaire de tâches simple et rapide.">
+  <title>TaskFlow · Gestionnaire de tâches</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="bg-orb bg-orb--one" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--two" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>
+        </span>
+        <div>
+          <h1>TaskFlow</h1>
+          <p>Votre espace de travail, simplement organisé.</p>
+        </div>
+      </div>
+      <p class="today" id="today-label"></p>
+    </header>
+
+    <main>
+      <!-- Formulaire d'ajout -->
+      <section class="panel composer" aria-labelledby="composer-title">
+        <div class="panel-heading">
+          <h2 id="composer-title">Nouvelle tâche</h2>
+          <p>Renseignez l'essentiel, le reste est facultatif.</p>
+        </div>
+
+        <form id="create-form" class="form-grid" novalidate>
+          <div class="field">
+            <label for="new-title">Titre <span class="required">*</span></label>
+            <input id="new-title" name="title" type="text" maxlength="120" placeholder="Ex. : Préparer la présentation" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="new-description">Description</label>
+            <input id="new-description" name="description" type="text" maxlength="1000" placeholder="Quelques détails…">
+          </div>
+          <div class="field">
+            <label for="new-due">Échéance</label>
+            <input id="new-due" name="due_date" type="date">
+          </div>
+          <div class="field">
+            <label for="new-priority">Priorité</label>
+            <select id="new-priority" name="priority">
+              <option value="low">Basse</option>
+              <option value="medium" selected>Moyenne</option>
+              <option value="high">Haute</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" type="submit">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Ajouter
+          </button>
+        </form>
+      </section>
+
+      <!-- Liste des tâches -->
+      <section class="panel board" aria-labelledby="board-title">
+        <div class="board-heading">
+          <div>
+            <h2 id="board-title">Mes tâches</h2>
+            <p class="stats" id="stats"></p>
+          </div>
+          <div class="search-box">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="search" type="search" placeholder="Rechercher…" aria-label="Rechercher une tâche" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="filters" role="group" aria-label="Filtrer les tâches">
+          <button class="filter is-active" type="button" data-filter="all">Toutes <span class="count" data-count="all">0</span></button>
+          <button class="filter" type="button" data-filter="active">En cours <span class="count" data-count="active">0</span></button>
+          <button class="filter" type="button" data-filter="done">Terminées <span class="count" data-count="done">0</span></button>
+        </div>
+
+        <p id="loading" class="state-message">Chargement des tâches…</p>
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>
+          </span>
+          <p id="empty-title">Aucune tâche pour le moment</p>
+          <p id="empty-subtitle" class="muted">Ajoutez votre première tâche avec le formulaire ci-dessus.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>TaskFlow · HTML · CSS · JavaScript · Python</span>
+      <span>Données stockées localement dans <code>tasks.db</code></span>
+    </footer>
+  </div>
+
+  <!-- Fenêtre de modification -->
+  <dialog id="edit-dialog" class="modal" aria-labelledby="edit-title">
+    <form id="edit-form" novalidate>
+      <div class="modal-heading">
+        <h2 id="edit-title">Modifier la tâche</h2>
+        <button class="icon-btn" type="button" id="edit-close" aria-label="Fermer">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="edit-id">
+
+      <div class="field">
+        <label for="edit-title-input">Titre <span class="required">*</span></label>
+        <input id="edit-title-input" type="text" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label for="edit-description">Description</label>
+        <textarea id="edit-description" maxlength="1000" rows="3"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="edit-due">Échéance</label>
+          <input id="edit-due" type="date">
+        </div>
+        <div class="field">
+          <label for="edit-priority">Priorité</label>
+          <select id="edit-priority">
+            <option value="low">Basse</option>
+            <option value="medium">Moyenne</option>
+            <option value="high">Haute</option>
+          </select>
+        </div>
+      </div>
+      <label class="check-line">
+        <input type="checkbox" id="edit-completed">
+        <span>Marquer comme terminée</span>
+      </label>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" id="edit-cancel">Annuler</button>
+        <button class="btn btn-primary" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
